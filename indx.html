@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weather App</title>
+  <style>
+    :root {
+      --bg:#1e2a38;
+      --card:#2f3e55;
+      --radius:1rem;
+      --shadow:0 20px 40px rgba(0,0,0,.3);
+      --transition:.3s cubic-bezier(.4,.2,.2,1);
+      font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      color:#f0f7ff;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      min-height:100vh;
+      background: linear-gradient(135deg,#0f172a 0%,#1e2a38 70%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:1rem;
+      line-height:1.3;
+    }
+    .app{
+      max-width: 420px;
+      width:100%;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding:2rem;
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .app::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.04), transparent 60%), 
+                  radial-gradient(circle at 80% 80%, rgba(255,255,255,0.02), transparent 60%);
+      pointer-events:none;
+    }
+    h1{
+      margin:0 0 0.5rem;
+      font-size:1.5rem;
+      display:flex;
+      align-items:center;
+      gap:.5rem;
+    }
+    .search {
+      display:flex;
+      gap:.5rem;
+      margin-bottom:1rem;
+    }
+    .search input{
+      flex:1;
+      padding:.75rem 1rem;
+      border:none;
+      border-radius:999px;
+      outline:none;
+      font-size:1rem;
+      background: #1f334f;
+      color: #f0f7ff;
+      transition: var(--transition);
+    }
+    .search button{
+      padding:.75rem 1rem;
+      border:none;
+      border-radius:999px;
+      cursor:pointer;
+      background: #4f7fff;
+      color:#fff;
+      font-weight:600;
+      transition: var(--transition);
+      position:relative;
+      overflow:hidden;
+    }
+    .search button:active{
+      transform: scale(.97);
+    }
+    .weather {
+      display:grid;
+      gap:1rem;
+    }
+    .top{
+      display:flex;
+      justify-content: space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:1rem;
+    }
+    .info{
+      flex:1;
+      min-width:140px;
+    }
+    .temp{
+      font-size:3rem;
+      font-weight:700;
+      margin:0;
+      display:flex;
+      align-items: baseline;
+      gap:.25rem;
+    }
+    .desc{
+      margin:4px 0 0;
+      text-transform: capitalize;
+      font-size:.95rem;
+      opacity:.9;
+    }
+    .icon{
+      width:100px;
+      height:100px;
+      flex-shrink:0;
+    }
+    .details{
+      display:flex;
+      gap:1rem;
+      flex-wrap:wrap;
+      margin-top:1rem;
+    }
+    .detail-card{
+      flex:1;
+      min-width:120px;
+      background: rgba(255,255,255,0.05);
+      padding:0.75rem 1rem;
+      border-radius:.75rem;
+      display:flex;
+      flex-direction:column;
+      gap:.35rem;
+      font-size:.85rem;
+    }
+    .detail-card .label{
+      font-size:.65rem;
+      text-transform: uppercase;
+      letter-spacing:1px;
+      opacity:.75;
+    }
+    .error{
+      background: #ff6b6b;
+      padding:.75rem 1rem;
+      border-radius:.75rem;
+      margin-bottom:1rem;
+      display:flex;
+      align-items:center;
+      gap:.5rem;
+      font-weight:600;
+    }
+    .small{
+      font-size:.75rem;
+      opacity:.7;
+      margin-top:1rem;
+      text-align:center;
+    }
+    .loader{
+      position:absolute;
+      inset:0;
+      background:rgba(30,42,56,.85);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius: var(--radius);
+      font-size:.9rem;
+      gap:.5rem;
+    }
+    .btn-geo{
+      background: transparent;
+      border:2px solid #4f7fff;
+      padding:.5rem .75rem;
+      border-radius:999px;
+      color:#4f7fff;
+      cursor:pointer;
+      font-size:.75rem;
+      margin-top:.5rem;
+      display:inline-block;
+      transition: var(--transition);
+    }
+    .btn-geo:active{
+      transform:scale(.95);
+    }
+    @media (max-width:480px){
+      .temp{ font-size:2.5rem; }
+      .icon{ width:80px; height:80px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app" aria-label="Weather application">
+    <div id="loader" class="loader" style="display:none;">
+      <div>Loading…</div>
+    </div>
+
+    <div id="error" class="error" style="display:none;"></div>
+
+    <h1>Weather<span aria-hidden="true">🌤️</span></h1>
+
+    <div class="search" aria-label="Search form">
+      <input id="cityInput" type="text" placeholder="Enter city (e.g., London)" aria-label="City name"/>
+      <button id="searchBtn" aria-label="Search weather">Search</button>
+    </div>
+    <button id="geoBtn" class="btn-geo" aria-label="Use current location">Use Current Location</button>
+
+    <div id="weatherContainer" class="weather" style="display:none;" aria-live="polite">
+      <div class="top">
+        <div class="info">
+          <p class="temp" id="temp">--°C</p>
+          <p class="desc" id="description">--</p>
+          <p class="small" id="location">--</p>
+        </div>
+        <div>
+          <img id="icon" class="icon" alt="weather icon" src="" />
+        </div>
+      </div>
+      <div class="details">
+        <div class="detail-card">
+          <div class="label">Humidity</div>
+          <div id="humidity">-- %</div>
+        </div>
+        <div class="detail-card">
+          <div class="label">Wind Speed</div>
+          <div id="wind">-- m/s</div>
+        </div>
+        <div class="detail-card">
+          <div class="label">Feels Like</div>
+          <div id="feels_like">--°C</div>
+        </div>
+        <div class="detail-card">
+          <div class="label">Pressure</div>
+          <div id="pressure">-- hPa</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="small">Powered by OpenWeatherMap. Temperature in Celsius. Enter full or partial city name.</p>
+  </div>
+
+  <script>
+    const apiKey = "86866f0908fce78800dc155f9e7d8e82"
+    const apiUrl ="https://api.openweathermap.org/data/2.5/weather?units=metric&q=bangalore";
+
+    const $ = id => document.getElementById(id);
+    const searchBtn = $('searchBtn');
+    const cityInput = $('cityInput');
+    const weatherContainer = $('weatherContainer');
+    const tempEl = $('temp');
+    const descEl = $('description');
+    const locationEl = $('location');
+    const iconEl = $('icon');
+    const humidityEl = $('humidity');
+    const windEl = $('wind');
+    const feelsLikeEl = $('feels_like');
+    const pressureEl = $('pressure');
+    const errorEl = $('error');
+    const loaderEl = $('loader');
+    const geoBtn = $('geoBtn');
+
+    function showLoader(show) {
+      loaderEl.style.display = show ? 'flex' : 'none';
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = 'flex';
+      setTimeout(() => { errorEl.style.display = 'none'; }, 4000);
+    }
+
+    function kelvinToCelsius(k) {
+      return (k - 273.15).toFixed(1);
+    }
+
+    async function fetchWeatherByCity(city) {
+      if (!city) {
+        showError('Please enter a city name.');
+        return;
+      }
+      showLoader(true);
+      try {
+        const resp = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}`);
+        if (!resp.ok) {
+          if (resp.status === 404) throw new Error('City not found.');
+          else throw new Error('Failed to fetch weather.');
+        }
+        const data = await resp.json();
+        renderWeather(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    async function fetchWeatherByCoords(lat, lon) {
+      showLoader(true);
+      try {
+        const resp = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}`);
+        if (!resp.ok) {
+          throw new Error('Failed to fetch weather for coordinates.');
+        }
+        const data = await resp.json();
+        renderWeather(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function renderWeather(data) {
+      if (!data || !data.main) {
+        showError('Incomplete data received.');
+        return;
+      }
+      weatherContainer.style.display = 'block';
+      const ctemp = kelvinToCelsius(data.main.temp);
+      const cfeels = kelvinToCelsius(data.main.feels_like);
+      tempEl.textContent = `${ctemp}°C`;
+      descEl.textContent = data.weather[0].description;
+      locationEl.textContent = `${data.name}, ${data.sys.country}`;
+      humidityEl.textContent = `${data.main.humidity} %`;
+      windEl.textContent = `${data.wind.speed} m/s`;
+      feelsLikeEl.textContent = `${cfeels}°C`;
+      pressureEl.textContent = `${data.main.pressure} hPa`;
+      const iconCode = data.weather[0].icon;
+      iconEl.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+      iconEl.alt = data.weather[0].description;
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      fetchWeatherByCity(city);
+    });
+
+    cityInput.addEventListener('keyup', e => {
+      if (e.key === 'Enter') {
+        fetchWeatherByCity(cityInput.value.trim());
+      }
+    });
+
+    geoBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showError('Geolocation not supported.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const { latitude, longitude } = pos.coords;
+          fetchWeatherByCoords(latitude, longitude);
+        },
+        err => {
+          showError('Location permission denied or unavailable.');
+        },
+        { timeout: 10000 }
+      );
+    });
+
+    // Optional: do a default lookup (e.g., for a fallback city)
+    // fetchWeatherByCity('New York');
+  </script>
+
+</body>
+</html>
+
